@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Veilian Chat</title>
+<style>
+  body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f2f2f2; }
+  #chatBox { position:fixed; bottom:20px; right:20px; width:300px; max-height:500px; background:#fff; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.3); display:flex; flex-direction:column; overflow:hidden; }
+  #chatHeader { background:#007bff; color:#fff; padding:12px; text-align:center; cursor:pointer; font-weight:bold; border-radius:12px 12px 0 0; }
+  #messages { flex:1; padding:10px; overflow-y:auto; background:#fafafa; }
+  #inputContainer { display:flex; border-top:1px solid #ddd; padding:8px; background:#fff; }
+  #inputContainer input[type=text] { flex:1; padding:8px; border:1px solid #ccc; border-radius:8px; }
+  #inputContainer button { padding:8px 12px; margin-left:8px; border:none; border-radius:8px; background:#007bff; color:#fff; cursor:pointer; }
+  #messages div { margin-bottom:8px; }
+  #messages div strong { color:#333; }
+</style>
+</head>
+<body>
+
+<div id="chatBox">
+  <div id="chatHeader">💬 Chat</div>
+  <div id="messages"></div>
+  <div id="inputContainer">
+    <input type="text" id="nameInput" placeholder="Name (optional)">
+    <input type="text" id="textInput" placeholder="Type a message...">
+    <button id="sendBtn">Send</button>
+  </div>
+</div>
+
+<script src="https://js.pusher.com/7.2/pusher.min.js"></script>
+<script>
+  const chatHeader = document.getElementById('chatHeader');
+  const chatBox = document.getElementById('chatBox');
+  const messagesEl = document.getElementById('messages');
+  const sendBtn = document.getElementById('sendBtn');
+  const textInput = document.getElementById('textInput');
+  const nameInput = document.getElementById('nameInput');
+
+  // Toggle input
+  chatHeader.addEventListener('click', () => {
+    const container = document.getElementById('inputContainer');
+    container.style.display = container.style.display === 'none' ? 'flex' : 'none';
+  });
+
+  // Pusher
+  const pusher = new Pusher('b7d05dcc13df522efbbc', { cluster: 'us2', forceTLS: true });
+  const channel = pusher.subscribe('Veilian-CHAT-Z8');
+
+  channel.bind('client-new-message', data => {
+    const div = document.createElement('div');
+    div.innerHTML = `<strong>${data.name || 'Anonymous'}:</strong> ${data.text}`;
+    messagesEl.appendChild(div);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  });
+
+  // Send messages
+  sendBtn.addEventListener('click', () => {
+    const name = nameInput.value.trim() || 'Anonymous';
+    const text = textInput.value.trim();
+    if(!text) return;
+    channel.trigger('client-new-message', { name, text });
+    textInput.value = '';
+  });
+
+  textInput.addEventListener('keypress', e => { if(e.key==='Enter') sendBtn.click(); });
+</script>
+
+</body>
+</html>
